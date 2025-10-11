@@ -1,0 +1,4 @@
+# Backend Tests untuk ORDERS Dashboard
+
+pytest==8.0.0
+pytest-django==4.7.0
