@@ -1,4 +1,4 @@
-# 🌴 Tana Nyiur Lestari - ORDERS Dashboard
+# ORDERS Internal Dashboard
 
 <div align="center">
 
@@ -17,7 +17,7 @@
 
 ## 📖 Project Overview
 
-**Tana Nyiur Lestari (ORDERS Dashboard)** is a comprehensive internal management platform designed for collaborative teams and organizations. It streamlines project management, automates revenue distribution, tracks team contributions, and maintains transparent financial records—all in one unified system.
+**ORDERS Internal Dashboard** is a comprehensive internal management platform designed for collaborative teams and organizations. It streamlines project management, automates revenue distribution, tracks team contributions, and maintains transparent financial records—all in one unified system.
 
 Built with modern web technologies, this platform enables teams to focus on delivering value to clients while the system handles the administrative overhead.
 
@@ -38,7 +38,7 @@ Modern collaborative teams face several critical challenges:
 
 ## ✨ The Solution
 
-Tana Nyiur Lestari solves these problems by providing:
+ORDERS Dashboard solves these problems by providing:
 
 ### Automated Revenue Distribution
 Automatically calculates and distributes project earnings based on contribution weights, with configurable organizational fees (default 10%).
@@ -627,7 +627,7 @@ Returns:
 
 ### The Future of Work is Collaborative
 
-Traditional employment models are giving way to project-based, collaborative work arrangements. Teams form around projects, contributors come and go, and fair compensation becomes complex. **Tana Nyiur Lestari** provides the infrastructure for this new way of working.
+Traditional employment models are giving way to project-based, collaborative work arrangements. Teams form around projects, contributors come and go, and fair compensation becomes complex. **ORDERS Dashboard** provides the infrastructure for this new way of working.
 
 ### Transparency Builds Trust
 
