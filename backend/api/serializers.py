@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from core.models import Member, Project, ProjectMember, Payout, PayoutLine, Transaction
+from core.models import Member, Project, ProjectMember, Payout, PayoutLine, Transaction, Event, Minutes
 
 
 class MemberSerializer(serializers.ModelSerializer):
@@ -141,3 +141,96 @@ class DashboardSummarySerializer(serializers.Serializer):
         child=serializers.DictField()
     )
     recent_payouts = PayoutSerializer(many=True)
+
+
+class EventSerializer(serializers.ModelSerializer):
+    """Serializer untuk Event/Kegiatan"""
+    participants = MemberSimpleSerializer(many=True, read_only=True)
+    participant_ids = serializers.ListField(
+        child=serializers.IntegerField(),
+        write_only=True,
+        required=False
+    )
+    project_title = serializers.CharField(source='project.title', read_only=True)
+    has_minutes = serializers.SerializerMethodField()
+    
+    class Meta:
+        model = Event
+        fields = [
+            'id', 'title', 'description', 'event_type', 
+            'start_datetime', 'end_datetime', 'location',
+            'participants', 'participant_ids', 'project', 'project_title',
+            'status', 'reminder_sent', 'has_minutes',
+            'created_at', 'updated_at'
+        ]
+        read_only_fields = ['created_at', 'updated_at', 'reminder_sent']
+    
+    def get_has_minutes(self, obj):
+        return hasattr(obj, 'minutes')
+    
+    def create(self, validated_data):
+        participant_ids = validated_data.pop('participant_ids', [])
+        event = Event.objects.create(**validated_data)
+        if participant_ids:
+            event.participants.set(participant_ids)
+        return event
+    
+    def update(self, instance, validated_data):
+        participant_ids = validated_data.pop('participant_ids', None)
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+        instance.save()
+        if participant_ids is not None:
+            instance.participants.set(participant_ids)
+        return instance
+
+
+class MinutesSerializer(serializers.ModelSerializer):
+    """Serializer untuk Notulensi/Minutes"""
+    event = EventSerializer(read_only=True)
+    event_id = serializers.IntegerField(write_only=True)
+    attendees = MemberSimpleSerializer(many=True, read_only=True)
+    attendee_ids = serializers.ListField(
+        child=serializers.IntegerField(),
+        write_only=True,
+        required=False
+    )
+    absent = MemberSimpleSerializer(many=True, read_only=True)
+    absent_ids = serializers.ListField(
+        child=serializers.IntegerField(),
+        write_only=True,
+        required=False
+    )
+    
+    class Meta:
+        model = Minutes
+        fields = [
+            'id', 'event', 'event_id',
+            'attendees', 'attendee_ids', 'absent', 'absent_ids',
+            'agenda', 'discussion', 'decisions',
+            'action_items', 'next_meeting_date', 'next_meeting_agenda',
+            'attachments', 'created_at', 'updated_at'
+        ]
+        read_only_fields = ['created_at', 'updated_at']
+    
+    def create(self, validated_data):
+        attendee_ids = validated_data.pop('attendee_ids', [])
+        absent_ids = validated_data.pop('absent_ids', [])
+        minutes = Minutes.objects.create(**validated_data)
+        if attendee_ids:
+            minutes.attendees.set(attendee_ids)
+        if absent_ids:
+            minutes.absent.set(absent_ids)
+        return minutes
+    
+    def update(self, instance, validated_data):
+        attendee_ids = validated_data.pop('attendee_ids', None)
+        absent_ids = validated_data.pop('absent_ids', None)
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+        instance.save()
+        if attendee_ids is not None:
+            instance.attendees.set(attendee_ids)
+        if absent_ids is not None:
+            instance.absent.set(absent_ids)
+        return instance

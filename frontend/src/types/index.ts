@@ -124,3 +124,86 @@ export interface GeneratePayoutData {
   fee_percent?: number;
   notes?: string;
 }
+
+export interface Event {
+  id: number;
+  title: string;
+  description: string;
+  event_type: 'meeting' | 'workshop' | 'discussion' | 'deadline' | 'presentation' | 'review' | 'other';
+  start_datetime: string;
+  end_datetime: string;
+  location: string;
+  participants: Array<{
+    id: number;
+    name: string;
+    email?: string;
+    avatar?: string;
+  }>;
+  project?: number;
+  project_title?: string;
+  status: 'scheduled' | 'ongoing' | 'completed' | 'cancelled';
+  has_minutes: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreateEventData {
+  title: string;
+  description?: string;
+  event_type: string;
+  start_datetime: string;
+  end_datetime: string;
+  location?: string;
+  participant_ids?: number[];
+  project?: number;
+  status?: string;
+}
+
+export interface Minutes {
+  id: number;
+  event: Event;
+  attendees: Array<{
+    id: number;
+    name: string;
+    email?: string;
+    avatar?: string;
+  }>;
+  absent: Array<{
+    id: number;
+    name: string;
+    email?: string;
+    avatar?: string;
+  }>;
+  agenda: string;
+  discussion: string;
+  decisions: string;
+  action_items: Array<{
+    task: string;
+    assignee: string;
+    deadline: string;
+    status: 'pending' | 'in_progress' | 'completed';
+  }>;
+  next_meeting_date?: string;
+  next_meeting_agenda?: string;
+  attachments: string[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreateMinutesData {
+  event_id: number;
+  attendee_ids?: number[];
+  absent_ids?: number[];
+  agenda: string;
+  discussion: string;
+  decisions?: string;
+  action_items?: Array<{
+    task: string;
+    assignee: string;
+    deadline: string;
+    status: string;
+  }>;
+  next_meeting_date?: string;
+  next_meeting_agenda?: string;
+  attachments?: string[];
+}

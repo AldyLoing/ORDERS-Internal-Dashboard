@@ -10,6 +10,7 @@ export default function Navbar() {
     { href: '/projects', label: 'Proyek', icon: '📁' },
     { href: '/members', label: 'Anggota', icon: '👥' },
     { href: '/finance', label: 'Keuangan', icon: '💰' },
+    { href: '/schedule', label: 'Jadwal', icon: '📅' },
   ];
 
   return (

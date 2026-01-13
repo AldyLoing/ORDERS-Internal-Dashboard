@@ -32,10 +32,17 @@ yarn-error.log*
 out/
 build/
 
-# Environment
+# Environment Variables & Secrets
 .env
 .env.local
 .env*.local
+*.env
+!.env.example
+secrets.json
+credentials.json
+service-account.json
+*.pem
+*.key
 
 # IDE
 .vscode/
