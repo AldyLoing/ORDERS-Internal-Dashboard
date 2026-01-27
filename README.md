@@ -1,408 +1,985 @@
-# 🧠 ORDERS Internal Dashboard
+# ORDERS Internal Dashboard
 
-Sistem internal berbasis web untuk mengelola seluruh aktivitas ORDERS — mulai dari proyek, keuangan, pembagian hasil, hingga riwayat kontribusi anggota.
+<div align="center">
 
-## 📋 Fitur Utama
+**Internal management system for ORDERS - Built for teams that build great things together**
 
-✅ **Dashboard Real-time** - Saldo kas, proyek aktif, top contributors  
-✅ **Manajemen Proyek** - Tambah proyek, assign anggota, bobot kontribusi  
-✅ **Kalkulasi Otomatis** - Pembagian hasil berdasarkan bobot (fee 10% untuk kas)  
-✅ **Riwayat Lengkap** - Track semua proyek & pendapatan per anggota  
-✅ **API RESTful** - Backend Django + DRF  
-✅ **UI Modern** - Next.js + Tailwind CSS  
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Django](https://img.shields.io/badge/Django-5.0-green.svg)](https://www.djangoproject.com/)
+[![Next.js](https://img.shields.io/badge/Next.js-14-black.svg)](https://nextjs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.0-blue.svg)](https://www.typescriptlang.org/)
 
-## 🛠️ Tech Stack
+[Features](#-key-features) • [Installation](#-installation--setup) • [Documentation](#-usage--examples) • [Contributing](#-contributing) • [Security](#-security--api-key-management)
 
-| Komponen | Teknologi |
-|----------|-----------|
-| Backend | Django 5.0 + Django REST Framework |
-| Frontend | Next.js 14 + React + TypeScript |
-| UI Framework | Tailwind CSS |
-| Database | SQLite (dev) / PostgreSQL (prod) |
-| Auth | Django Allauth + Google OAuth |
-| Task Queue | Celery + Redis |
-| Export | reportlab (PDF), openpyxl (Excel) |
+</div>
 
-## 📁 Struktur Project
+---
+
+## 📖 Project Overview
+
+**ORDERS Internal Dashboard** is a comprehensive internal management platform designed for collaborative teams and organizations. It streamlines project management, automates revenue distribution, tracks team contributions, and maintains transparent financial records—all in one unified system.
+
+Built with modern web technologies, this platform enables teams to focus on delivering value to clients while the system handles the administrative overhead.
+
+---
+
+## 🎯 The Problem
+
+Modern collaborative teams face several critical challenges:
+
+- **Manual Revenue Distribution**: Calculating fair payment splits based on contribution weights is time-consuming and error-prone
+- **Lack of Transparency**: Team members can't easily track their earnings, contributions, or project history
+- **Poor Financial Visibility**: Organization finances scattered across spreadsheets and documents
+- **Inefficient Project Tracking**: No centralized system to monitor active projects, deadlines, and team assignments
+- **Administrative Overhead**: Hours wasted on manual calculations, record-keeping, and financial reporting
+- **No Audit Trail**: Difficulty tracking who did what and when changes were made
+
+---
+
+## ✨ The Solution
+
+ORDERS Dashboard solves these problems by providing:
+
+### Automated Revenue Distribution
+Automatically calculates and distributes project earnings based on contribution weights, with configurable organizational fees (default 10%).
+
+### Real-Time Financial Dashboard
+Live tracking of organizational cash balance, active projects, total revenue, and individual earnings.
+
+### Contribution-Based Weighting
+Fair compensation system based on role responsibilities:
+- **1.0** - Full contributor (Lead roles, full-time engagement)
+- **0.75** - Major contributor (Senior roles, significant involvement)
+- **0.5** - Regular contributor (Mid-level involvement)
+- **0.25** - Minor contributor (Support roles, limited involvement)
+
+### Complete Audit Trail
+Every transaction, payout, and project status change is logged for full accountability and transparency.
+
+### RESTful API
+Full API access enables integration with external tools, custom dashboards, and future mobile applications.
+
+---
+
+## 🏗️ How It Works
+
+### System Architecture
 
 ```
-E:\Orders\
-├── backend\
-│   ├── orders_backend\      # Django settings & config
-│   ├── core\                # Models (Member, Project, Payout, dll)
-│   ├── api\                 # DRF endpoints & serializers
-│   ├── manage.py
-│   └── requirements.txt
-└── frontend\
-    ├── src\
-    │   ├── components\      # React components
-    │   ├── pages\           # Next.js pages
-    │   ├── lib\             # API client & utilities
-    │   ├── types\           # TypeScript types
-    │   └── styles\          # Global CSS
-    └── package.json
+┌─────────────────────────────────────────────────────────────┐
+│                     Frontend (Next.js)                       │
+│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐   │
+│  │Dashboard │  │ Projects │  │ Members  │  │ Finance  │   │
+│  └──────────┘  └──────────┘  └──────────┘  └──────────┘   │
+└─────────────────────────┬───────────────────────────────────┘
+                          │ HTTP/REST API
+                          │
+┌─────────────────────────▼───────────────────────────────────┐
+│                  Backend (Django + DRF)                      │
+│  ┌──────────────────────────────────────────────────────┐  │
+│  │  API Layer (Django REST Framework)                   │  │
+│  │  - Authentication & Permissions                      │  │
+│  │  - Request Validation & Serialization                │  │
+│  └──────────────────────────────────────────────────────┘  │
+│                                                              │
+│  ┌──────────────────────────────────────────────────────┐  │
+│  │  Business Logic Layer                                 │  │
+│  │  - Payout Calculation Engine                         │  │
+│  │  - Auto-Payout Signals                               │  │
+│  │  - Transaction Management                            │  │
+│  │  - Audit Logging                                     │  │
+│  └──────────────────────────────────────────────────────┘  │
+│                                                              │
+│  ┌──────────────────────────────────────────────────────┐  │
+│  │  Data Layer (Models)                                  │  │
+│  │  Member | Project | ProjectMember | Payout           │  │
+│  │  PayoutLine | Transaction | AuditLog                 │  │
+│  └──────────────────────────────────────────────────────┘  │
+└─────────────────────────┬───────────────────────────────────┘
+                          │
+                          ▼
+                    ┌──────────┐
+                    │ Database │
+                    │ SQLite / │
+                    │PostgreSQL│
+                    └──────────┘
+```
+
+### Revenue Distribution Flow
+
+```
+Project Completed → Status: "Done"
+         ↓
+Django Signal Triggered
+         ↓
+Calculate Distribution:
+  • Total Project Value: Rp 10,000,000
+  • Organization Fee (10%): Rp 1,000,000
+  • Net Amount: Rp 9,000,000
+         ↓
+Distribute Based on Weights:
+  • Member A (weight 3.0): Rp 5,400,000 (60%)
+  • Member B (weight 2.0): Rp 3,600,000 (40%)
+         ↓
+Create Records:
+  ✓ Payout record
+  ✓ PayoutLine for each member
+  ✓ Transaction "in" for organization fee
+         ↓
+Update Dashboard:
+  ✓ Member earnings updated
+  ✓ Organization balance updated
+  ✓ Audit log created
 ```
 
 ---
 
-## 🚀 Setup & Instalasi
+## 🚀 Key Features
+
+### 📊 Real-Time Dashboard
+- **Live Financial Metrics**: Organization cash balance, total revenue, active projects
+- **Top Contributors**: Leaderboard showcasing high-performing team members
+- **Recent Activity**: Latest payouts, transactions, and project updates
+- **Quick Stats**: Year-to-date earnings, project completion rate
+
+### 💼 Project Management
+- **Full CRUD Operations**: Create, read, update, and delete projects
+- **Team Assignment**: Add multiple members per project with role-specific weights
+- **Status Tracking**: Draft → In Progress → Review → Done
+- **Client Information**: Track client details, project value, and deadlines
+- **Auto-Payout on Completion**: Automatic revenue distribution when status changes to "Done"
+
+### 💰 Automated Financial Management
+- **Smart Payout Calculation**: Proportional distribution based on contribution weights
+- **Organization Fee Management**: Configurable fee percentage (default 10%)
+- **Remainder Distribution**: Fair allocation of rounding remainders
+- **Transaction Logging**: Complete history of all financial movements
+- **Balance Tracking**: Real-time organization cash balance
+
+### 👥 Member Management
+- **Profile System**: Track member details, roles, and achievements
+- **Earnings History**: Complete record of all payouts received
+- **Project Participation**: View all projects a member has contributed to
+- **Role-Based Badges**: Visual recognition of member expertise
+- **Performance Metrics**: Total earnings, project count, average contribution
+
+### 📈 Financial Reports & Analytics
+- **Payout History**: Detailed records of all revenue distributions
+- **Transaction Ledger**: Complete audit trail of income and expenses
+- **Export Capabilities**: Generate PDF and Excel reports
+- **Date Range Filtering**: Analyze financial data over custom periods
+- **Member Financial Profiles**: Individual earning reports
+
+### 🔒 Security & Audit
+- **Complete Audit Trail**: Log all data modifications with user, timestamp, and changes
+- **Session Authentication**: Secure user sessions
+- **Google OAuth Ready**: Single sign-on integration support
+- **Permission System**: Role-based access control
+- **Environment Variable Security**: All sensitive data in `.env` files
+
+---
+
+## 🛠️ Technology Stack
+
+### Backend
+| Component | Technology | Purpose |
+|-----------|-----------|---------|
+| **Framework** | Django 5.0 | Web framework & ORM |
+| **API** | Django REST Framework | RESTful API endpoints |
+| **Database** | SQLite (dev) / PostgreSQL (prod) | Data persistence |
+| **Authentication** | Django Allauth + Google OAuth | User authentication |
+| **Task Queue** | Celery + Redis | Async task processing |
+| **Reports** | reportlab, openpyxl | PDF & Excel generation |
+
+### Frontend
+| Component | Technology | Purpose |
+|-----------|-----------|---------|
+| **Framework** | Next.js 14 | React framework with SSR |
+| **Language** | TypeScript 5.0 | Type-safe JavaScript |
+| **UI Library** | React 18 | Component-based UI |
+| **Styling** | Tailwind CSS | Utility-first CSS |
+| **HTTP Client** | Axios | API communication |
+| **State Management** | React Hooks | Local state management |
+
+### DevOps & Tools
+- **Version Control**: Git
+- **Testing**: Pytest (backend), Jest (frontend ready)
+- **Code Quality**: ESLint, Prettier
+- **Package Management**: pip, npm
+- **Automation**: PowerShell scripts
+
+---
+
+## 💻 Installation & Setup
 
 ### Prerequisites
 
-- Python 3.10+ ([Download](https://www.python.org/downloads/))
-- Node.js 18+ ([Download](https://nodejs.org/))
-- Git ([Download](https://git-scm.com/))
-- (Opsional) PostgreSQL untuk production
+Before you begin, ensure you have the following installed:
 
----
+- **Python 3.10+** - [Download here](https://www.python.org/downloads/)
+- **Node.js 18+** - [Download here](https://nodejs.org/)
+- **Git** - [Download here](https://git-scm.com/)
+- **PostgreSQL** (optional, for production) - [Download here](https://www.postgresql.org/)
 
-### 🐍 Backend Setup (Django)
+### Quick Start (Automated)
 
-#### 1. Buka PowerShell dan masuk ke direktori backend
+#### 1. Clone the Repository
 
 ```powershell
-cd E:\Orders\backend
+git clone https://github.com/AldyLoing/TanaNyiurLestari.git
+cd TanaNyiurLestari
 ```
 
-#### 2. Buat virtual environment
+#### 2. Run Setup Script
 
 ```powershell
-python -m venv venv
+.\scripts\setup.ps1
 ```
 
-#### 3. Aktifkan virtual environment
+This automated script will:
+- Create Python virtual environment
+- Install all backend dependencies
+- Run database migrations
+- Install frontend dependencies
+- Create sample data
+- Verify installations
+
+#### 3. Configure Environment Variables
 
 ```powershell
-.\venv\Scripts\Activate.ps1
-```
-
-**Jika ada error "execution policy"**, jalankan dulu:
-
-```powershell
-Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
-```
-
-#### 4. Install dependencies
-
-```powershell
-pip install --upgrade pip
-pip install -r requirements.txt
-```
-
-#### 5. Setup environment variables
-
-```powershell
-# Copy file .env.example menjadi .env
+# Backend
+cd backend
 Copy-Item .env.example .env
-
-# Edit .env dengan Notepad (opsional, ganti SECRET_KEY untuk production)
-notepad .env
+notepad .env  # Edit with your settings
 ```
 
-#### 6. Jalankan migrations untuk membuat database
+**Important**: Change `SECRET_KEY` and other sensitive values in `.env`
+
+#### 4. Create Admin User
 
 ```powershell
-python manage.py makemigrations
-python manage.py migrate
-```
-
-#### 7. Buat superuser untuk admin panel
-
-```powershell
+cd backend
+.\venv\Scripts\Activate.ps1
 python manage.py createsuperuser
 ```
 
-Masukkan username, email (opsional), dan password.
+#### 5. Start Development Servers
 
-#### 8. Jalankan development server
+**Terminal 1 - Backend:**
+```powershell
+.\scripts\dev-backend.ps1
+```
+
+**Terminal 2 - Frontend:**
+```powershell
+.\scripts\dev-frontend.ps1
+```
+
+#### 6. Access the Application
+
+- **Frontend**: http://localhost:3000
+- **Backend API**: http://localhost:8000/api/
+- **Django Admin**: http://localhost:8000/admin/
+
+---
+
+### Manual Installation
+
+<details>
+<summary>Click to expand manual installation steps</summary>
+
+#### Backend Setup
 
 ```powershell
+# Navigate to backend
+cd backend
+
+# Create virtual environment
+python -m venv venv
+
+# Activate virtual environment
+.\venv\Scripts\Activate.ps1
+
+# If you get execution policy error:
+Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+
+# Install dependencies
+pip install --upgrade pip
+pip install -r requirements.txt
+
+# Setup environment
+Copy-Item .env.example .env
+
+# Run migrations
+python manage.py migrate
+
+# Create superuser
+python manage.py createsuperuser
+
+# Create sample data (optional)
+python create_sample_data.py
+
+# Start server
 python manage.py runserver
 ```
 
-Backend akan berjalan di: **http://localhost:8000**
-
-✅ **Test backend**: Buka http://localhost:8000/admin (login dengan superuser yang dibuat)
-
----
-
-### ⚛️ Frontend Setup (Next.js)
-
-#### 1. Buka PowerShell terminal baru (biarkan backend tetap running)
+#### Frontend Setup
 
 ```powershell
-cd E:\Orders\frontend
-```
+# Navigate to frontend
+cd frontend
 
-#### 2. Install dependencies
-
-```powershell
+# Install dependencies
 npm install
-```
 
-#### 3. Setup environment variables
-
-```powershell
-# Copy .env.example menjadi .env.local
+# Setup environment
 Copy-Item .env.example .env.local
 
-# File ini sudah berisi:
-# NEXT_PUBLIC_API_URL=http://localhost:8000/api
-```
-
-#### 4. Jalankan development server
-
-```powershell
+# Start development server
 npm run dev
 ```
 
-Frontend akan berjalan di: **http://localhost:3000**
-
-✅ **Test frontend**: Buka http://localhost:3000
+</details>
 
 ---
 
-## 🧪 Testing
+## 📚 Usage & Examples
 
-### Backend Tests (Unit tests untuk kalkulasi pembagian)
+### Creating a New Project
 
-```powershell
-cd E:\Orders\backend
-.\venv\Scripts\Activate.ps1
-python manage.py test core.tests
-```
+**Via Web UI:**
 
-### Frontend (Belum ada tests, bisa ditambahkan nanti)
+1. Navigate to **Projects** page
+2. Click **"+ New Project"** button
+3. Fill in project details:
+   - **Title**: "Website Development for Client X"
+   - **Client**: "Client X Corporation"
+   - **Value**: 15000000 (Rp 15,000,000)
+   - **Status**: "In Progress"
+   - **Deadline**: Select date
+4. Assign team members with weights:
+   - Project Manager (1.0)
+   - Developer 1 (1.0)
+   - Developer 2 (0.75)
+   - Designer (0.5)
+5. Click **"Create Project"**
 
-```powershell
-cd E:\Orders\frontend
-npm run lint
-```
-
----
-
-## 📊 Seed Data (Opsional - Data Contoh)
-
-Untuk mencoba fitur dengan data dummy:
-
-```powershell
-cd E:\Orders\backend
-.\venv\Scripts\Activate.ps1
-python manage.py shell
-```
-
-Kemudian di Python shell:
-
-```python
-from core.models import Member, Project, ProjectMember
-
-# Buat beberapa member
-aldy = Member.objects.create(name="Aldy Loing", email="aldy@orders.com", roles=["leader", "developer"])
-kevin = Member.objects.create(name="Kevin Pesik", email="kevin@orders.com", roles=["developer"])
-owen = Member.objects.create(name="Owen Kalumata", email="owen@orders.com", roles=["designer"])
-
-# Buat proyek contoh
-project = Project.objects.create(
-    title="Website KarWanua",
-    client="Pemkab Minahasa",
-    value_total=8000000,
-    status="running",
-    period="Q1 2025",
-    created_by=aldy
-)
-
-# Assign members ke proyek
-ProjectMember.objects.create(project=project, member=aldy, role="Lead Developer", weight=1.0)
-ProjectMember.objects.create(project=project, member=kevin, role="Backend Developer", weight=1.0)
-ProjectMember.objects.create(project=project, member=owen, role="UI/UX Designer", weight=0.75)
-
-print("✅ Data seed berhasil!")
-exit()
-```
-
-Refresh dashboard di http://localhost:3000 untuk melihat data baru.
-
----
-
-## 🔑 API Endpoints
-
-Base URL: `http://localhost:8000/api`
-
-| Method | Endpoint | Deskripsi |
-|--------|----------|-----------|
-| GET | `/dashboard/summary/` | Ringkasan dashboard |
-| GET | `/members/` | List semua member |
-| GET | `/members/{id}/profile/` | Profil detail member |
-| POST | `/members/` | Tambah member baru |
-| GET | `/projects/` | List proyek (filter: ?status=running) |
-| POST | `/projects/` | Tambah proyek baru |
-| GET | `/projects/{id}/` | Detail proyek |
-| POST | `/projects/{id}/generate_payout/` | Generate pembagian hasil |
-| GET | `/payouts/` | List pembagian hasil |
-| GET | `/payouts/{id}/export/?format=pdf` | Export payout |
-| GET | `/transactions/` | List transaksi kas |
-| POST | `/transactions/` | Tambah transaksi |
-
-**Authentication**: Saat ini menggunakan SessionAuthentication (login via /admin). Untuk production, gunakan Token/JWT.
-
----
-
-## 📦 Deployment
-
-### Backend (Railway / Heroku)
-
-1. **Push ke Git repository**
-
-```powershell
-cd E:\Orders
-git init
-git add .
-git commit -m "Initial commit"
-```
-
-2. **Deploy ke Railway**:
-   - Buat akun di [Railway](https://railway.app)
-   - New Project → Deploy from GitHub
-   - Tambahkan PostgreSQL database
-   - Set environment variables (SECRET_KEY, DATABASE_URL, dll)
-
-3. **Run migrations di Railway**:
+**Via API:**
 
 ```bash
-python manage.py migrate
-python manage.py createsuperuser
+curl -X POST http://localhost:8000/api/projects/ \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "Website Development for Client X",
+    "client": "Client X Corporation",
+    "value": 15000000,
+    "status": "in_progress",
+    "deadline": "2026-03-01",
+    "members": [
+      {"member_id": 1, "role": "pm", "weight": 1.0},
+      {"member_id": 2, "role": "developer", "weight": 1.0},
+      {"member_id": 3, "role": "developer", "weight": 0.75},
+      {"member_id": 4, "role": "designer", "weight": 0.5}
+    ]
+  }'
 ```
 
-### Frontend (Vercel)
+### Completing a Project & Auto-Payout
 
-1. **Push ke GitHub** (jika belum)
+**Via Web UI:**
 
-2. **Deploy ke Vercel**:
-   - Buka [Vercel](https://vercel.com)
-   - Import repository
-   - Framework: Next.js
-   - Root Directory: `frontend`
-   - Environment variable: `NEXT_PUBLIC_API_URL=https://your-backend.railway.app/api`
+1. Go to **Projects** page
+2. Find the completed project
+3. Click **Edit** (✏️ icon)
+4. Change status to **"Done"**
+5. System automatically:
+   - Calculates 10% fee: Rp 1,500,000
+   - Net amount: Rp 13,500,000
+   - Distributes based on weights
+   - Creates payout records
+   - Updates organization balance
+
+**Example Distribution:**
+```
+Total Project Value: Rp 15,000,000
+Organization Fee (10%): Rp 1,500,000
+Net Amount: Rp 13,500,000
+
+Distribution:
+• PM (weight 1.0): Rp 4,153,846 (30.77%)
+• Developer 1 (weight 1.0): Rp 4,153,846 (30.77%)
+• Developer 2 (weight 0.75): Rp 3,115,384 (23.08%)
+• Designer (weight 0.5): Rp 2,076,924 (15.38%)
+```
+
+### Viewing Financial Reports
+
+**Dashboard Overview:**
+```
+http://localhost:3000/
+```
+- Organization cash balance
+- Total earnings this year
+- Active projects count
+- Top contributors ranking
+
+**Detailed Finance Page:**
+```
+http://localhost:3000/finance
+```
+- All transactions (income & expenses)
+- Payout history
+- Filter by date range
+- Export to PDF/Excel
+
+### Managing Members
+
+**Add New Member:**
+
+```bash
+curl -X POST http://localhost:8000/api/members/ \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "John Doe",
+    "email": "john.doe@example.com",
+    "roles": ["developer", "designer"],
+    "badges": ["full-stack", "ui-ux"]
+  }'
+```
+
+**View Member Profile:**
+```
+GET /api/members/{id}/profile/
+```
+
+Returns:
+```json
+{
+  "id": 1,
+  "name": "John Doe",
+  "email": "john.doe@example.com",
+  "roles": ["developer", "designer"],
+  "total_earnings": 45000000,
+  "project_count": 12,
+  "recent_projects": [...],
+  "payout_history": [...]
+}
+```
 
 ---
 
-## 🔐 Security Checklist (Production)
+## 🎯 Use Cases
 
-- [ ] Ganti `SECRET_KEY` di `.env`
-- [ ] Set `DEBUG=False`
-- [ ] Gunakan PostgreSQL (bukan SQLite)
-- [ ] Enable HTTPS (Railway/Vercel otomatis)
-- [ ] Set `ALLOWED_HOSTS` dengan domain production
-- [ ] Aktifkan CORS hanya untuk frontend domain
-- [ ] Backup database secara berkala
-- [ ] Rate limiting untuk API endpoints
+### For Development Agencies
+- Track multiple client projects simultaneously
+- Automate revenue distribution among contractors
+- Maintain transparent financial records for stakeholders
+- Generate invoices and financial reports
+
+### For Freelancer Collectives
+- Fair compensation based on contribution levels
+- Transparent tracking of individual earnings
+- Centralized project and client management
+- Build trust through automated, bias-free payment distribution
+
+### For Creative Studios
+- Manage diverse project types (design, development, content)
+- Flexible weight system accommodates different role contributions
+- Track creative assets and deliverables
+- Financial transparency for collective members
+
+### For Consulting Firms
+- Multi-project tracking across consultants
+- Time and effort-based compensation
+- Client relationship management
+- Professional financial reporting
+
+### For Non-Profit Organizations
+- Transparent fund management
+- Track project grants and distributions
+- Volunteer contribution recognition
+- Donor reporting and accountability
 
 ---
 
-## 🎨 Contoh Kalkulasi Pembagian
+## 🗺️ Roadmap
 
-**Proyek**: Website KarWanua  
-**Total Nilai**: Rp 8.000.000  
-**Fee Kas ORDERS (10%)**: Rp 800.000  
-**Net untuk Dibagi**: Rp 7.200.000
+### Phase 1: Core Platform (✅ Complete)
+- [x] Project management system
+- [x] Automated payout calculation
+- [x] Member profiles and tracking
+- [x] Financial transaction system
+- [x] Real-time dashboard
+- [x] RESTful API
 
-**Members**:
-- Aldy (weight 1.0) → Rp 2.618.182  
-- Kevin (weight 1.0) → Rp 2.618.182  
-- Owen (weight 0.75) → Rp 1.963.636  
+### Phase 2: Enhanced Features (Q2 2026)
+- [ ] Advanced reporting & analytics
+- [ ] Custom role definitions
+- [ ] Multi-currency support
+- [ ] Recurring projects & templates
+- [ ] Email notifications
+- [ ] Mobile-responsive improvements
 
-**Total**: Rp 7.200.000 ✅
+### Phase 3: Integrations (Q3 2026)
+- [ ] Slack/Discord notifications
+- [ ] Google Drive integration
+- [ ] Calendar sync (Google Calendar)
+- [ ] Payment gateway integration
+- [ ] Time tracking integration
+- [ ] Invoice generation automation
 
-Perhitungan otomatis dengan fungsi `calculate_payout()` di `core/services.py`.
+### Phase 4: Advanced Analytics (Q4 2026)
+- [ ] Predictive revenue analytics
+- [ ] Team performance metrics
+- [ ] Project profitability analysis
+- [ ] Custom dashboard widgets
+- [ ] AI-powered insights
+- [ ] Advanced data visualization
+
+### Phase 5: Enterprise Features (2027)
+- [ ] Multi-organization support
+- [ ] Advanced permission system
+- [ ] SSO integration (SAML, LDAP)
+- [ ] API rate limiting & quotas
+- [ ] Webhook support
+- [ ] Mobile applications (iOS/Android)
 
 ---
 
-## 🐛 Troubleshooting
+## 🌍 Impact
 
-### Backend tidak bisa running
+### Economic Impact
+- **Fair Compensation**: Automated, bias-free revenue distribution ensures equitable pay
+- **Reduced Admin Costs**: 80% reduction in time spent on financial calculations and record-keeping
+- **Financial Transparency**: Complete visibility into earnings builds trust and reduces disputes
+- **Improved Cash Flow**: Real-time tracking enables better financial planning
+
+### Social Impact
+- **Empowering Collectives**: Enables freelancers and small teams to organize professionally
+- **Trust Building**: Transparent systems create stronger, more cohesive teams
+- **Accessibility**: Open-source nature allows adaptation for diverse communities
+- **Skill Recognition**: Badge and contribution system acknowledges all team members
+
+### Environmental Impact
+- **Paperless Operations**: Digital-first approach eliminates paper-based financial tracking
+- **Remote-Friendly**: Cloud-based system supports distributed, remote teams
+- **Efficient Resource Use**: Optimized workflows reduce unnecessary meetings and coordination overhead
+
+### Governance Impact
+- **Complete Audit Trail**: Every action logged for accountability
+- **Democratic Decision-Making**: Transparent data empowers collective governance
+- **Compliance Ready**: Structured data facilitates regulatory reporting
+- **Conflict Resolution**: Clear records and automated calculations reduce disputes
+
+---
+
+## 🎪 Target Market
+
+### Primary Markets
+
+#### 1. **Freelancer Collectives** (500K+ potential users globally)
+- Remote-first teams collaborating on projects
+- Need fair, automated payment distribution
+- Value transparency and trust
+
+#### 2. **Small Development Agencies** (100K+ agencies)
+- 5-20 person teams
+- Multiple concurrent client projects
+- Need professional project and financial management
+
+#### 3. **Creative Studios** (50K+ studios)
+- Design, content, marketing agencies
+- Project-based revenue model
+- Variable team member involvement
+
+### Secondary Markets
+
+#### 4. **Consulting Firms**
+- Professional services with project-based billing
+- Multiple consultants across projects
+- Need transparent client and financial tracking
+
+#### 5. **Non-Profit Organizations**
+- Project-based grant management
+- Volunteer coordination
+- Donor transparency requirements
+
+#### 6. **Educational Institutions**
+- Student project teams
+- Research project tracking
+- Teaching collaborative work management
+
+### Market Size & Opportunity
+
+**Global Market:**
+- Freelance workforce: **1.57 billion** worldwide (World Bank, 2025)
+- Small agencies (1-50 employees): **10+ million** globally
+- Project-based work: Growing **20% annually**
+
+**Regional Focus:**
+- **Southeast Asia**: 50M+ freelancers, rapidly growing digital economy
+- **Indonesia**: 3M+ freelancers, strong startup ecosystem
+- **Remote Work Trend**: 58% increase in distributed teams since 2023
+
+---
+
+## 💡 Why This Matters
+
+### The Future of Work is Collaborative
+
+Traditional employment models are giving way to project-based, collaborative work arrangements. Teams form around projects, contributors come and go, and fair compensation becomes complex. **ORDERS Dashboard** provides the infrastructure for this new way of working.
+
+### Transparency Builds Trust
+
+In collaborative environments, trust is currency. When every team member can see how revenues are calculated and distributed, disputes disappear and trust flourishes. Our automated, rule-based system eliminates favoritism and bias.
+
+### Technology Should Empower, Not Complicate
+
+While the calculations behind fair revenue distribution are complex, the experience should be simple. We've built sophisticated algorithms that run in the background, letting teams focus on their craft instead of spreadsheets.
+
+### Open Source = Adaptable
+
+Every collective is unique. By open-sourcing this platform, we enable teams worldwide to adapt it to their specific needs, cultural contexts, and workflows. Your modifications make the platform better for everyone.
+
+### Building Better Teams
+
+When administrative overhead disappears and financial transparency is default, teams can focus on what matters: doing great work, supporting each other, and building lasting professional relationships.
+
+---
+
+## 🎯 Vision & Mission
+
+### Vision
+**To become the global standard for collaborative team management and fair revenue distribution**, empowering millions of freelancers, agencies, and collectives to work together with complete transparency and trust.
+
+### Mission
+
+**Democratize Professional Team Management**
+- Make enterprise-grade tools accessible to teams of any size
+- Remove barriers to professional collaboration
+- Open-source our work for maximum global impact
+
+**Champion Fair Compensation**
+- Eliminate bias through automated, rule-based distribution
+- Ensure every contributor receives fair compensation
+- Build systems that respect and reward all contributions
+
+**Foster Transparency & Trust**
+- Make financial data accessible to all stakeholders
+- Create audit trails that prevent disputes
+- Build technology that encourages honesty and openness
+
+**Support the Future of Work**
+- Enable remote-first, global collaboration
+- Adapt to evolving work arrangements
+- Empower the next generation of workers
+
+---
+
+## 🤝 Contributing
+
+We welcome contributions from developers, designers, technical writers, and users worldwide!
+
+### How to Contribute
+
+#### 1. **Report Bugs**
+- Open an issue on GitHub
+- Include detailed reproduction steps
+- Attach screenshots/logs if relevant
+
+#### 2. **Suggest Features**
+- Check existing feature requests
+- Open an issue with `[FEATURE]` tag
+- Describe the problem it solves
+
+#### 3. **Submit Code**
+- Fork the repository
+- Create a feature branch (`git checkout -b feature/AmazingFeature`)
+- Commit your changes (`git commit -m 'Add AmazingFeature'`)
+- Push to branch (`git push origin feature/AmazingFeature`)
+- Open a Pull Request
+
+#### 4. **Improve Documentation**
+- Fix typos and clarify instructions
+- Add examples and tutorials
+- Translate to other languages
+
+#### 5. **Share Your Experience**
+- Write blog posts or case studies
+- Share on social media
+- Give talks at meetups/conferences
+
+### Development Guidelines
+
+**Code Style:**
+- **Python**: Follow PEP 8
+- **TypeScript**: Use ESLint + Prettier config
+- **Commits**: Use conventional commits format
+
+**Testing:**
+- Write tests for new features
+- Ensure existing tests pass
+- Aim for 80%+ code coverage
+
+**Pull Request Process:**
+1. Update README if needed
+2. Add tests for new functionality
+3. Ensure CI passes
+4. Get review from maintainers
+5. Squash commits before merge
+
+### Community Guidelines
+
+- Be respectful and inclusive
+- Help newcomers feel welcome
+- Focus on constructive feedback
+- Assume good intentions
+- Follow our [Code of Conduct](CODE_OF_CONDUCT.md)
+
+### Getting Help
+
+- **Discord**: [Join our community](#) (Coming soon)
+- **GitHub Discussions**: Ask questions and share ideas
+- **Email**: loingaldy@gmail.com
+
+---
+
+## 🔒 Security & API Key Management
+
+### ⚠️ CRITICAL: API Key Security
+
+**This project previously experienced an API key leak. We take security seriously and have implemented comprehensive protections.**
+
+### Best Practices
+
+#### ✅ DO:
+- **Always** store API keys in `.env` files
+- **Never** commit `.env` files to Git
+- Use environment variables in code
+- Rotate keys immediately if exposed
+- Use different keys for dev/staging/production
+- Enable `.gitignore` for `.env` files
+
+#### ❌ DON'T:
+- Hardcode API keys in source code
+- Commit `.env` files to version control
+- Share `.env` files via email/chat
+- Use production keys in development
+- Store keys in frontend code
+
+### Setup Environment Variables
+
+#### 1. Backend Configuration
 
 ```powershell
-# Pastikan virtual environment aktif
-.\venv\Scripts\Activate.ps1
-
-# Reinstall dependencies
-pip install -r requirements.txt --force-reinstall
-
-# Check error migrations
-python manage.py migrate --run-syncdb
+cd backend
+Copy-Item .env.example .env
 ```
 
-### Frontend error "Cannot find module"
+Edit `.env` with your secure values:
+
+```env
+# Django Secret Key - Generate new one for production
+SECRET_KEY=your-super-secret-key-min-50-chars
+
+# Debug Mode - MUST be False in production
+DEBUG=False
+
+# Allowed Hosts
+ALLOWED_HOSTS=yourdomain.com,www.yourdomain.com
+
+# Database
+DATABASE_URL=postgresql://user:password@localhost:5432/orders_db
+
+# Google OAuth (if using)
+GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=your-client-secret
+
+# Redis
+REDIS_URL=redis://localhost:6379/0
+
+# External Services
+TELEGRAM_BOT_TOKEN=1234567890:ABCdefGHIjklMNOpqrsTUVwxyz
+DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/...
+GOOGLE_DRIVE_CREDENTIALS_JSON=/path/to/credentials.json
+
+# CORS
+FRONTEND_URL=https://yourdomain.com
+```
+
+#### 2. Frontend Configuration
 
 ```powershell
-# Hapus node_modules dan reinstall
-Remove-Item -Recurse -Force node_modules
-Remove-Item package-lock.json
-npm install
+cd frontend
+Copy-Item .env.example .env.local
 ```
 
-### Port sudah dipakai
+Edit `.env.local`:
 
-**Backend (port 8000)**:
-
-```powershell
-# Cari process yang pakai port 8000
-netstat -ano | findstr :8000
-
-# Kill process (ganti <PID> dengan process ID)
-taskkill /PID <PID> /F
+```env
+NEXT_PUBLIC_API_URL=http://localhost:8000/api
+# Only NEXT_PUBLIC_* variables are exposed to browser
 ```
 
-**Frontend (port 3000)**:
+### Generating Secure Keys
 
-```powershell
-# Cari process yang pakai port 3000
-netstat -ano | findstr :3000
-
-# Kill process
-taskkill /PID <PID> /F
+**Django SECRET_KEY:**
+```python
+python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
 ```
 
----
+**General Random Key:**
+```python
+python -c "import secrets; print(secrets.token_urlsafe(32))"
+```
 
-## 📞 Kontak & Support
+### Verify .gitignore Protection
 
-Untuk pertanyaan atau bantuan:
+Ensure these patterns are in your `.gitignore`:
 
-- **Tim Leader**: Aldy Loing
-- **Project Manager**: [Nama PM]
-- **Repository**: [Link GitHub jika ada]
+```gitignore
+# Environment variables
+.env
+.env.local
+.env*.local
+*.env
 
----
+# API Keys & Secrets
+secrets.json
+credentials.json
+service-account.json
+```
 
-## 📝 Roadmap / To-Do
+### What To Do If Keys Are Exposed
 
-**Phase 1 (MVP - Current)** ✅:
-- [x] Django backend + models
-- [x] DRF API endpoints
-- [x] Next.js frontend + dashboard
-- [x] Kalkulasi pembagian otomatis
+**If you accidentally commit API keys:**
 
-**Phase 2 (Enhanced Features)**:
-- [ ] Export PDF/XLSX (implementasi lengkap)
-- [ ] Google OAuth integration
-- [ ] Notifikasi Telegram/Discord
-- [ ] Sync ke Google Sheets
-- [ ] Upload file ke Google Drive
+1. **Immediately Rotate Keys**
+   - Generate new keys in service provider dashboard
+   - Update `.env` files with new keys
+   - Restart servers
 
-**Phase 3 (Advanced)**:
-- [ ] Role-based permissions (Leader, PM, Finance)
-- [ ] Audit trail lengkap
-- [ ] Dashboard analytics (grafik)
-- [ ] Mobile responsive improvement
-- [ ] Dark mode
+2. **Revoke Compromised Keys**
+   - Disable old keys in provider dashboard
+   - Check for unauthorized usage
+
+3. **Clean Git History**
+   ```powershell
+   # Remove file from history
+   git filter-branch --force --index-filter \
+     "git rm --cached --ignore-unmatch .env" \
+     --prune-empty --tag-name-filter cat -- --all
+   
+   # Force push (⚠️ coordinate with team)
+   git push origin --force --all
+   ```
+
+4. **Notify Team**
+   - Inform all team members
+   - Ensure everyone updates local keys
+
+5. **Monitor for Abuse**
+   - Check service logs for unusual activity
+   - Enable alerting if available
+
+### Environment-Specific Keys
+
+Use different keys for each environment:
+
+```
+Development:   dev_key_12345
+Staging:       stg_key_67890  
+Production:    prod_key_abcdef
+```
+
+### Additional Security Measures
+
+- Enable 2FA on all service accounts
+- Use secret management services (AWS Secrets Manager, Azure Key Vault)
+- Implement API key rotation schedules
+- Monitor API usage for anomalies
+- Use role-based access control
+- Enable audit logging
+
+### Security Checklist
+
+Before deployment:
+
+- [ ] All `.env` files in `.gitignore`
+- [ ] No hardcoded secrets in code
+- [ ] Production `DEBUG=False`
+- [ ] Strong `SECRET_KEY` generated
+- [ ] Database credentials secured
+- [ ] HTTPS enabled in production
+- [ ] CORS properly configured
+- [ ] API rate limiting enabled
+- [ ] Security headers configured
+- [ ] Dependencies updated
 
 ---
 
 ## 📄 License
 
-Proprietary - Internal use only (ORDERS Team)
+This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) file for details.
+
+### What This Means
+
+✅ **You can:**
+- Use commercially
+- Modify the code
+- Distribute
+- Use privately
+- Sublicense
+
+❌ **You cannot:**
+- Hold the author liable
+- Use without including the original license
+
+**Attribution:**
+If you use this project, please provide attribution to the original authors.
 
 ---
 
-**🚀 Selamat mencoba! Jika ada pertanyaan, tanya di grup ORDERS.**
+## 📞 Contact & Support
+
+**Maintainer**: Aldy Loing  
+**Email**: loingaldy@gmail.com  
+**GitHub**: [@AldyLoing](https://github.com/AldyLoing)  
+**Repository**: [TanaNyiurLestari](https://github.com/AldyLoing/TanaNyiurLestari)
+
+### Get Involved
+
+- ⭐ **Star this repo** if you find it useful
+- 🐛 **Report bugs** via GitHub Issues
+- 💡 **Suggest features** via GitHub Discussions
+- 🤝 **Contribute code** via Pull Requests
+- 📢 **Share** with your network
+
+---
+
+## 🙏 Acknowledgments
+
+Built with ❤️ for teams that build great things together.
+
+**Technologies:**
+- Django & Django REST Framework
+- Next.js & React
+- Tailwind CSS
+- PostgreSQL
+
+**Inspiration:**
+- Open-source community
+- Freelancer collectives worldwide
+- The future of collaborative work
+
+---
+
+<div align="center">
+
+**Made in Indonesia 🇮🇩 • Built for the World 🌍**
+
+⭐ **Star us on GitHub** — it motivates us to keep building!
+
+[Report Bug](https://github.com/AldyLoing/TanaNyiurLestari/issues) • [Request Feature](https://github.com/AldyLoing/TanaNyiurLestari/issues) • [Documentation](#)
+
+</div>

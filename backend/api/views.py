@@ -4,14 +4,14 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from django.db.models import Sum, Q, Count
 from django.utils import timezone
-from datetime import datetime
+from datetime import datetime, timedelta
 
-from core.models import Member, Project, ProjectMember, Payout, PayoutLine, Transaction
+from core.models import Member, Project, ProjectMember, Payout, PayoutLine, Transaction, Event, Minutes
 from core.services import calculate_payout, validate_project_members
 from .serializers import (
     MemberSerializer, ProjectSerializer, ProjectCreateSerializer,
     PayoutSerializer, GeneratePayoutSerializer, TransactionSerializer,
-    DashboardSummarySerializer
+    DashboardSummarySerializer, EventSerializer, MinutesSerializer
 )
 
 
@@ -364,3 +364,85 @@ class DashboardViewSet(viewsets.ViewSet):
         }
         
         return Response(data)
+
+
+class EventViewSet(viewsets.ModelViewSet):
+    """ViewSet untuk Event/Kegiatan"""
+    queryset = Event.objects.all().prefetch_related('participants', 'project')
+    serializer_class = EventSerializer
+    permission_classes = []  # Disabled for development
+    
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        
+        # Filter by date range
+        start_date = self.request.query_params.get('start_date')
+        end_date = self.request.query_params.get('end_date')
+        if start_date:
+            queryset = queryset.filter(start_datetime__gte=start_date)
+        if end_date:
+            queryset = queryset.filter(start_datetime__lte=end_date)
+        
+        # Filter by status
+        status_filter = self.request.query_params.get('status')
+        if status_filter:
+            queryset = queryset.filter(status=status_filter)
+        
+        # Filter by event type
+        event_type = self.request.query_params.get('event_type')
+        if event_type:
+            queryset = queryset.filter(event_type=event_type)
+        
+        # Filter by project
+        project_id = self.request.query_params.get('project')
+        if project_id:
+            queryset = queryset.filter(project_id=project_id)
+        
+        return queryset.order_by('start_datetime')
+    
+    @action(detail=False, methods=['get'])
+    def upcoming(self, request):
+        """Get upcoming events (next 7 days)"""
+        today = timezone.now()
+        next_week = today + timedelta(days=7)
+        events = self.get_queryset().filter(
+            start_datetime__gte=today,
+            start_datetime__lte=next_week,
+            status='scheduled'
+        )
+        serializer = self.get_serializer(events, many=True)
+        return Response(serializer.data)
+    
+    @action(detail=False, methods=['get'])
+    def today(self, request):
+        """Get today's events"""
+        today = timezone.now().date()
+        events = self.get_queryset().filter(
+            start_datetime__date=today
+        )
+        serializer = self.get_serializer(events, many=True)
+        return Response(serializer.data)
+
+
+class MinutesViewSet(viewsets.ModelViewSet):
+    """ViewSet untuk Notulensi/Minutes"""
+    queryset = Minutes.objects.all().select_related('event').prefetch_related('attendees', 'absent')
+    serializer_class = MinutesSerializer
+    permission_classes = []  # Disabled for development
+    
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        
+        # Filter by event
+        event_id = self.request.query_params.get('event')
+        if event_id:
+            queryset = queryset.filter(event_id=event_id)
+        
+        return queryset.order_by('-created_at')
+    
+    @action(detail=False, methods=['get'])
+    def recent(self, request):
+        """Get recent minutes (last 10)"""
+        minutes = self.get_queryset()[:10]
+        serializer = self.get_serializer(minutes, many=True)
+        return Response(serializer.data)

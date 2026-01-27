@@ -249,3 +249,140 @@ class AuditLog(models.Model):
     
     def __str__(self):
         return f"{self.entity}#{self.entity_id} - {self.action} at {self.timestamp}"
+
+
+class Event(models.Model):
+    """Model untuk kegiatan/event tim"""
+    EVENT_TYPE_CHOICES = [
+        ('meeting', 'Meeting'),
+        ('workshop', 'Workshop'),
+        ('discussion', 'Diskusi'),
+        ('deadline', 'Deadline'),
+        ('presentation', 'Presentasi'),
+        ('review', 'Review'),
+        ('other', 'Lainnya'),
+    ]
+    
+    title = models.CharField(max_length=255, help_text="Judul kegiatan")
+    description = models.TextField(blank=True, help_text="Deskripsi kegiatan")
+    event_type = models.CharField(max_length=50, choices=EVENT_TYPE_CHOICES, default='meeting')
+    
+    # Schedule
+    start_datetime = models.DateTimeField(help_text="Waktu mulai")
+    end_datetime = models.DateTimeField(help_text="Waktu selesai")
+    location = models.CharField(max_length=255, blank=True, help_text="Lokasi (fisik atau online link)")
+    
+    # Participants
+    participants = models.ManyToManyField(
+        Member,
+        related_name='events',
+        blank=True,
+        help_text="Peserta kegiatan"
+    )
+    
+    # Related to project (optional)
+    project = models.ForeignKey(
+        Project,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='events',
+        help_text="Terkait dengan proyek tertentu"
+    )
+    
+    # Status
+    status = models.CharField(
+        max_length=20,
+        choices=[
+            ('scheduled', 'Terjadwal'),
+            ('ongoing', 'Sedang Berlangsung'),
+            ('completed', 'Selesai'),
+            ('cancelled', 'Dibatalkan'),
+        ],
+        default='scheduled'
+    )
+    
+    # Reminder
+    reminder_sent = models.BooleanField(default=False)
+    
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='created_events'
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    
+    class Meta:
+        ordering = ['-start_datetime']
+        indexes = [
+            models.Index(fields=['start_datetime']),
+            models.Index(fields=['status']),
+            models.Index(fields=['event_type']),
+        ]
+    
+    def __str__(self):
+        return f"{self.title} - {self.start_datetime.strftime('%d/%m/%Y %H:%M')}"
+
+
+class Minutes(models.Model):
+    """Model untuk notulensi/minutes of meeting"""
+    event = models.OneToOneField(
+        Event,
+        on_delete=models.CASCADE,
+        related_name='minutes',
+        help_text="Kegiatan yang dinotulensi"
+    )
+    
+    # Meeting details
+    attendees = models.ManyToManyField(
+        Member,
+        related_name='attended_meetings',
+        help_text="Yang hadir"
+    )
+    absent = models.ManyToManyField(
+        Member,
+        related_name='absent_meetings',
+        blank=True,
+        help_text="Yang tidak hadir"
+    )
+    
+    # Notes
+    agenda = models.TextField(help_text="Agenda pembahasan")
+    discussion = models.TextField(help_text="Isi diskusi/pembahasan")
+    decisions = models.TextField(blank=True, help_text="Keputusan yang diambil")
+    
+    # Action items (stored as JSON)
+    action_items = models.JSONField(
+        default=list,
+        help_text="List of action items: [{'task': 'Do something', 'assignee': 'Name', 'deadline': 'date', 'status': 'pending'}]"
+    )
+    
+    # Next meeting
+    next_meeting_date = models.DateTimeField(null=True, blank=True)
+    next_meeting_agenda = models.TextField(blank=True)
+    
+    # Attachments
+    attachments = models.JSONField(
+        default=list,
+        help_text="List of attachment URLs or file references"
+    )
+    
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='created_minutes'
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    
+    class Meta:
+        verbose_name_plural = "Minutes"
+        ordering = ['-created_at']
+    
+    def __str__(self):
+        return f"Notulensi - {self.event.title}"
